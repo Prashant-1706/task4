@@ -1,0 +1,98 @@
+
+$font-main: 'Poppins', sans-serif;
+$space: 1rem;
+
+// Light Theme
+$light-bg: #ffffff;
+$light-text: #1a1a1a;
+$light-square: #f0d9b5;
+$dark-square: #b58863;
+
+
+$dark-bg: #0d0d0d;
+$dark-text: #eaeaea;
+$dark-light-square: #bfbfbf;
+$dark-dark-square: #333333;
+@mixin flex-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+@mixin card {
+  padding: $space;
+  border-radius: 8px;
+  box-shadow: 0 0 10px rgba(0,0,0,0.2);
+}
+.light-theme {
+  --bg: #{$light-bg};
+  --text: #{$light-text};
+  --sq-light: #{$light-square};
+  --sq-dark: #{$dark-square};
+}
+
+.dark-theme {
+  --bg: #{$dark-bg};
+  --text: #{$dark-text};
+  --sq-light: #{$dark-light-square};
+  --sq-dark: #{$dark-dark-square};
+}
+
+body {
+  font-family: $font-main;
+  background: var(--bg);
+  color: var(--text);
+  transition: 0.3s ease;
+}
+
+header {
+  @include flex-center;
+  justify-content: space-between;
+  padding: $space;
+}
+.container {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: $space;
+  padding: $space;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(4, 70px);
+  grid-template-rows: repeat(4, 70px);
+  border: 2px solid var(--text);
+
+  .square {
+    width: 70px;
+    height: 70px;
+
+    &.light {
+      background: var(--sq-light);
+    }
+    
+    &.dark {
+      background: var(--sq-dark);
+    }
+  }
+}
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: $space;
+
+  .player-card {
+    @include card;
+  }
+
+  .moves {
+    @include card;
+
+    ul {
+      padding-left: 1rem;
+
+      li {
+        margin-bottom: 0.3rem;
+      }
+    }
+  }
+}

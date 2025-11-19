@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Chess Themed Layout — 8x8 Board with Moves</title>
+
+  :root{
+    --bg: #ffffff;
+    --text: #111;
+    --sq-light: #f0d9b5;
+    --sq-dark:  #b58863;
+    --highlight: rgba(255,215,0,0.45);
+    --accent: #2b6cb0;
+    --card-bg: #fff;
+    --shadow: 0 8px 18px rgba(0,0,0,0.08);
+    --radius: 10px;
+  }
+
+  .dark-theme {
+    --bg: #0f1720;
+    --text: #e6eef8;
+    --sq-light: #bfbfbf;
+    --sq-dark:  #31363a;
+    --highlight: rgba(255,215,0,0.15);
+    --card-bg: #0f1720;
+    --shadow: 0 6px 14px rgba(0,0,0,0.5);
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    font-family: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background:var(--bg);
+    color:var(--text);
+    transition: background .25s ease,color .25s ease;
+    padding:1.25rem;
+  }
+
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:1rem;
+    margin-bottom:1rem;
+  }
+  header h1{margin:0;font-size:2.1rem}
+
+  button#themeToggle{
+    padding:.4rem .7rem;
+    border-radius:6px;
+    border:1px solid rgba(0,0,0,.08);
+    background:var(--card-bg);
+    cursor:pointer;
+  }
+
+  .layout{
+    display:grid;
+    grid-template-columns: 1fr 320px;
+    gap:1.25rem;
+    align-items:start;
+  }
+
+  /* ---------- Board container ---------- */
+  .board-wrap{
+    display:flex;
+    gap:1rem;
+    align-items:flex-start;
+  }
+
+  .board {
+    display:grid;
+    grid-template-columns: repeat(8, 56px);
+    grid-template-rows: repeat(8, 56px);
+    gap:0;
+    border: 2px solid var(--text);
+    background: #0000;
+    /* responsive scaling on small screens */
+  }
+
+  @media (max-width:700px){
+    .layout{ grid-template-columns: 1fr; }
+    .board{ transform: scale(.85); transform-origin:left top; }
+  }
+
+  .square{
+    width:56px; height:56px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:28px;
+    user-select:none;
+    position:relative;
+  }
+
+  .square.light{ background: var(--sq-light); }
+  .square.dark{  background: var(--sq-dark);  }
+
+  .square .piece{
+    pointer-events:none;
+    font-size:28px;
+    line-height:1;
+    transform: translateY(-1px);
+  }
+
+  .square.file-label, .square.rank-label {
+    position:absolute;
+    font-size:10px;
+    color:rgba(0,0,0,0.45);
+    user-select:none;
+  }
+  .square.file-label{ bottom:2px; right:3px; }
+  .square.rank-label{ top:2px; left:3px; }
+
+  .square.highlight{
+    outline: 3px solid var(--highlight);
+    outline-offset: -3px;
+  }
+
+  /* ---------- Sidebar / cards ---------- */
+  .sidebar{
+    display:flex;
+    flex-direction:column;
+    gap:1rem;
+  }
+  .card{
+    background:var(--card-bg);
+    border-radius:var(--radius);
+    padding:1rem;
+    box-shadow:var(--shadow);
+  }
+  .card h2{margin:0 0 .5rem 0;font-size:1.25rem}
+  .moves ul{ margin:0; padding-left:1rem }
+
+  /* little legend */
+  .legend{ display:flex; gap:.5rem; align-items:center; margin-top:.5rem }
+  .legend .box{ width:18px;height:18px;border-radius:4px }
+  .legend .hl{ background:var(--highlight); border:1px solid rgba(0,0,0,.08) }
+
+  /* aesthetic */
+  .board-label{ margin-bottom:.5rem; font-weight:600 }
+  .player-card p{ margin:.25rem 0 }
+  footer{ margin-top:1rem; font-size:.85rem; color:rgba(0,0,0,0.5) }
+
+  </style>
+</head>
+<body class="light-theme">
+
+  <header>
+    <h1>Chess Training Platform</h1>
+    <div>
+      <button id="themeToggle">Switch Theme</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <div>
+      <div class="board-wrap">
+        <div>
+          <div class="board-label">Board</div>
+          <div id="board" class="board" aria-hidden="false"></div>
+          <div class="legend">
+            <div class="box hl"></div><div>last move highlight</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="sidebar">
+      <div class="card player-card">
+        <h2>Player Info</h2>
+        <p>Rating: 1820</p>
+        <p>Style: Aggressive</p>
+      </div>
+
+      <div class="card moves">
+        <h2>Moves</h2>
+        <ul id="moveList">
+          <!-- moves filled by JS -->
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <footer>
+    Quick demo: initial position → apply moves 1. e4 1... c5 2. Nf3 (highlights last move)
+  </footer>
+
+  <script>
+  // ---------- Simple board builder + move applier ----------
+  // Files: a..h, Ranks: 8..1
+  const files = ['a','b','c','d','e','f','g','h'];
+  const ranks = [8,7,6,5,4,3,2,1];
+
+  // Unicode pieces
+  const PIECES = {
+    wK: '♔', wQ: '♕', wR: '♖', wB: '♗', wN: '♘', wP: '♙',
+    bK: '♚', bQ: '♛', bR: '♜', bB: '♝', bN: '♞', bP: '♟'
+  };
+
+  // initial position - map squares like 'e2' => 'wP'
+  const initialPosition = (() => {
+    const pos = {};
+    // pawns
+    files.forEach(f => { pos[f+'2'] = 'wP'; pos[f+'7'] = 'bP'; });
+    // major pieces white
+    ['a','h'].forEach(f => pos[f+'1'] = 'wR');
+    ['b','g'].forEach(f => pos[f+'1'] = 'wN');
+    ['c','f'].forEach(f => pos[f+'1'] = 'wB');
+    pos['d1'] = 'wQ'; pos['e1']='wK';
+    // black
+    ['a','h'].forEach(f => pos[f+'8'] = 'bR');
+    ['b','g'].forEach(f => pos[f+'8'] = 'bN');
+    ['c','f'].forEach(f => pos[f+'8'] = 'bB');
+    pos['d8'] = 'bQ'; pos['e8'] = 'bK';
+    return pos;
+  })();
+
+  // The moves you provided:
+  // 1. e4  (white pawn e2 -> e4)
+  // 1... c5 (black pawn c7 -> c5)
+  // 2. Nf3  (white knight g1 -> f3)
+  const moves = [
+    {from:'e2', to:'e4', piece:'wP'},
+    {from:'c7', to:'c5', piece:'bP'},
+    {from:'g1', to:'f3', piece:'wN'}
+  ];
+
+  // build board squares (a8..h1)
+  const boardEl = document.getElementById('board');
+
+  // create squares in correct order: row-major from rank8 to rank1 and files a..h
+  for(let r=0; r<ranks.length; r++){
+    for(let f=0; f<files.length; f++){
+      const sq = files[f] + ranks[r];
+      const div = document.createElement('div');
+      div.className = 'square ' + (((f + r) % 2) ? 'dark' : 'light');
+      div.dataset.square = sq;
+      // add small labels (optional)
+      const fileLabel = document.createElement('span');
+      fileLabel.className = 'file-label';
+      fileLabel.textContent = files[f];
+      const rankLabel = document.createElement('span');
+      rankLabel.className = 'rank-label';
+      rankLabel.textContent = ranks[r];
+      div.appendChild(rankLabel);
+      div.appendChild(fileLabel);
+      boardEl.appendChild(div);
+    }
+  }
+
+  // place initial pieces
+  function placePieces(position){
+    // clear existing pieces
+    document.querySelectorAll('.square .piece').forEach(n=>n.remove());
+    for(const square in position){
+      const val = position[square]; // like 'wP'
+      const pieceChar = PIECES[val];
+      if(!pieceChar) continue;
+      const squareEl = document.querySelector(`.square[data-square="${square}"]`);
+      if(!squareEl) continue;
+      const span = document.createElement('span');
+      span.className = 'piece';
+      span.textContent = pieceChar;
+      squareEl.appendChild(span);
+    }
+  }
+
+  // clone initial position and apply moves sequentially
+  function applyMovesAndRender(){
+    const pos = {...initialPosition}; // shallow clone
+    const moveListEl = document.getElementById('moveList');
+    moveListEl.innerHTML = '';
+    // apply moves
+    moves.forEach((m, idx) => {
+      // if a move is not strictly consistent, fall back to using the declared piece
+      const movingPiece = pos[m.from] || m.piece;
+      // remove from origin
+      delete pos[m.from];
+      // capture if present at target (simple overwrite)
+      pos[m.to] = movingPiece;
+      // render a human-friendly move string
+      const moveNum = Math.floor(idx/2)+1;
+      const prefix = (idx % 2 === 0) ? `${moveNum}. ` : `${moveNum}... `;
+      const li = document.createElement('li');
+      li.textContent = prefix + squareToSAN(m.from, m.to, movingPiece);
+      moveListEl.appendChild(li);
+    });
+
+    // place pieces
+    placePieces(pos);
+
+    // highlight last move: last move's from and to (if any)
+    document.querySelectorAll('.square').forEach(s => s.classList.remove('highlight'));
+    if(moves.length){
+      const last = moves[moves.length-1];
+      const fromEl = document.querySelector(`.square[data-square="${last.from}"]`);
+      const toEl   = document.querySelector(`.square[data-square="${last.to}"]`);
+      if(fromEl) fromEl.classList.add('highlight');
+      if(toEl)   toEl.classList.add('highlight');
+    }
+  }
+
+  // create a short SAN-ish representation (very basic: uses piece letter or pawn)
+  function squareToSAN(from, to, piece){
+    const isPawn = piece && piece.endsWith('P');
+    const pieceLetter = isPawn ? '' : (piece[1]); // N, B, R, Q, K (we'll use letter)
+    // convert internal letter to SAN-friendly letter (N B R Q K)
+    const map = {N:'N',B:'B',R:'R',Q:'Q',K:'K'};
+    const letter = isPawn ? '' : map[piece[1]] || '';
+    return letter + to;
+  }
+
+  // initial render
+  applyMovesAndRender();
+
+  // theme toggle
+  document.getElementById('themeToggle').addEventListener('click', () => {
+    document.body.classList.toggle('dark-theme');
+    document.body.classList.toggle('light-theme');
+  });
+
+  </script>
+</body>
+</html>
